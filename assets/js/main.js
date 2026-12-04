@@ -1,22 +1,25 @@
+const menuToggle = document.getElementById('nav-toggle');
+const menu = document.getElementById('nav');
 
+function setMenuOpen(open) {
+    menuToggle.setAttribute('aria-expanded', String(open));
+}
 
-$("#nav_toggle").on("click", function(event) {
-    event.preventDefault();
-
-    $(this).toggleClass("active");
-    $("#nav").toggleClass("active");
+menuToggle.hidden = false;
+menuToggle.addEventListener('click', () => {
+    setMenuOpen(menuToggle.getAttribute('aria-expanded') === 'false');
 });
 
-$("[data-scroll]").on("click", function (e) {
-    e.preventDefault();
-    let target = $(this).data("scroll");
-    let offsetTop = $(target).offset().top;
+menu.addEventListener('click', event => {
+    if (event.target.closest('a') && menuToggle.getAttribute('aria-expanded') === 'true') {
+        setMenuOpen(false);
+        document.querySelector(event.target.closest('a').hash)?.focus();
+    }
+});
 
-    $("html, body").animate({
-        scrollTop: offsetTop
-    }, 700);
-
-    // Optionally close menu after clicking
-    $("#nav").removeClass("active");
-    $("#nav_toggle").removeClass("active");
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+        setMenuOpen(false);
+        if (menuToggle.getClientRects().length) menuToggle.focus();
+    }
 });

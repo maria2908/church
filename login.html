@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ua">
+<html lang="uk">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -33,54 +33,26 @@
   </form>
 
   <script type="module">
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    import { send } from './assets/js/api.js';
 
-    const SUPABASE_URL  = 'https://xsxorgfkhmeinjrosprt.supabase.co';
-    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhzeG9yZ2ZraG1laW5qcm9zcHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUxNjkxMjgsImV4cCI6MjA3MDc0NTEyOH0.ojkysEKiLi5xttq7WyfEnt3xjF4PhIVG1tdxrimjTi8';
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON);
-
-    async function isAdmin(userId) {
-      const { data } = await supabase
-        .from('admins')
-        .select('user_id')
-        .eq('user_id', userId)
-        .maybeSingle();
-      return !!data;
-    }
-
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user && await isAdmin(user.id)) location.href = '/dashboard.html';
-    })();
-
-    const form       = document.getElementById('loginForm');
-    const msg        = document.getElementById('msg');
-    const btn        = document.getElementById('loginBtn');
-    const emailInput = document.getElementById('email');
-    const passInput  = document.getElementById('password');
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      msg.textContent = '';
-      btn.disabled = true;
-
-      const email = emailInput.value.trim();
-      const password = passInput.value;
-
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-
-      if (error) {
-        msg.textContent = error.message;
-        btn.disabled = false;
-        return;
-      }
-
-      if (await isAdmin(data.user.id)) {
-        location.href = '/dashboard.html';
-      } else {
-        msg.textContent = 'Нет прав администратора';
-        await supabase.auth.signOut();
-        btn.disabled = false;
+    const form = document.getElementById('loginForm');
+    const message = document.getElementById('msg');
+    const button = document.getElementById('loginBtn');
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      message.textContent = '';
+      button.disabled = true;
+      try {
+        await send('/api/login', 'POST', {
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value
+        });
+        location.replace('/dashboard.html');
+      } catch (error) {
+        message.textContent = error.status === 401 ? 'Неправильна адреса або пароль.'
+          : error.status === 429 ? 'Забагато спроб. Спробуйте пізніше.'
+          : 'Не вдалося увійти. Спробуйте ще раз.';
+        button.disabled = false;
       }
     });
   </script>

@@ -1,14 +1,13 @@
 <!doctype html>
-<html lang="ua">
+<html lang="uk">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Пост</title>
   <link rel="stylesheet" href="/assets/styles/index.css">
   <link rel="stylesheet" type="text/css" href="./assets/styles/post.css"/>
   <link rel="stylesheet" type="text/css" href="./assets/styles/spinner.css"/>
   <link rel="icon" href="./assets/img/logo.png">
-  <title id="meta-title">Пост — Парафія Всіх Святих</title>
+  <title id="meta-title">Пост</title>
   <meta id="meta-desc" name="description" content="Пост парафії.">
   <link id="meta-canon" rel="canonical" href="https://ukrainian-orthodox-regensburg.netlify.app/post.html">
 
@@ -19,10 +18,10 @@
   <meta id="og-image" property="og:image" content="https://ukrainian-orthodox-regensburg.netlify.app/assets/img/main-img.jpg">
 
 </head>
-<body>
-  <div class="wrap">
+<body class="subpage">
+  <div class="wrap reading-width">
 
-    <p><a href="/posts.html">← Усі пости</a></p>
+    <p><a href="/posts.html">Усі пости</a></p>
 
     <div id="loader" class="loader" aria-live="polite">
         <div class="spinner" role="status" aria-label="Завантаження"></div>
@@ -38,38 +37,32 @@
   </div>
 
   <script type="module">
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-    const SUPABASE_URL  = 'https://xsxorgfkhmeinjrosprt.supabase.co';
-    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhzeG9yZ2ZraG1laW5qcm9zcHJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUxNjkxMjgsImV4cCI6MjA3MDc0NTEyOH0.ojkysEKiLi5xttq7WyfEnt3xjF4PhIVG1tdxrimjTi8';
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON);
+    import { get, escapeHtml as esc } from './assets/js/api.js';
+    import { t, language } from './assets/js/i18n.js';
 
     const params = new URLSearchParams(location.search);
     const id = params.get('id');
     const loader = document.getElementById('loader');
 
-    const esc = s => (s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
     if (!id) {
-      document.getElementById('title').textContent = 'Пост не найден';
+      document.getElementById('title').textContent = t('Пост не знайдено');
     } else {
       loader.classList.add('show');
 
-      const { data: p, error } = await supabase
-        .from('posts')
-        .select('*')
-        .eq('id', id)
-        .maybeSingle();
+      const { data: p, error } = await get(`/api/posts/${encodeURIComponent(id)}`);
 
       loader.classList.remove('show');
       
 
       if (error || !p) {
-        document.getElementById('title').textContent = 'Пост не найден';
+        document.getElementById('title').textContent = t('Пост не знайдено');
       } else {
-        document.title = esc(p.title) + ' — Пост';
+        document.title = p.title + ' — ' + t('Пост');
         document.getElementById('title').textContent = p.title;
-        document.getElementById('date').textContent  = new Date(p.published_at).toLocaleString();
+        document.getElementById('title').lang = p.lang;
+        document.getElementById('body').lang = p.lang;
+        document.getElementById('date').textContent  = new Date(p.published_at).toLocaleString(language);
 
         if (p.cover_url) {
           const img = document.getElementById('cover');

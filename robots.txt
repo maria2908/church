@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /login.html
+Disallow: /dashboard.html
+
+Sitemap: https://ukrainian-orthodox-regensburg.netlify.app/sitemap.xml
