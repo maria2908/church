@@ -5,7 +5,7 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 
 for (const name of [
-    'assets', 'index.html', 'posts.html', 'post.html', 'gallery.html',
+    'assets', 'ru', 'index.html', 'posts.html', 'post.html', 'gallery.html',
     'login.html', 'impressum.html', 'datenschutz.html', 'sitemap.xml', 'robots.txt'
 ]) {
     await cp(new URL('../' + name, import.meta.url), new URL(name, output), { recursive: true });

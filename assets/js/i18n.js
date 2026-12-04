@@ -30,6 +30,7 @@ const legalTranslations = {
 };
 
 const translations = new Map([
+    ['Українська православна церква в Регенсбурзі | Парафія Всіх Святих', 'Ukrainisch-orthodoxe Kirche in Regensburg | Pfarrei Allerheiligen', 'Ukrainian Orthodox Church in Regensburg | All Saints Parish'],
     ['Парафія Всіх Святих', 'Pfarrei Allerheiligen', 'All Saints Parish'],
     ['Парафія', 'Pfarrei', 'All Saints'],
     ['Всіх Святих', 'Allerheiligen', 'Parish'],
@@ -42,7 +43,7 @@ const translations = new Map([
     ['Пости', 'Beiträge', 'Posts'],
     ['Галерея', 'Galerie', 'Gallery'],
     ['Українська Православна Церква · Регенсбург', 'Ukrainisch-Orthodoxe Kirche · Regensburg', 'Ukrainian Orthodox Church · Regensburg'],
-    ['Українська православна громада в Регенсбурзі. Запрошуємо на богослужіння.', 'Ukrainisch-orthodoxe Gemeinde in Regensburg. Wir laden Sie zum Gottesdienst ein.', 'We are the Ukrainian Orthodox community in Regensburg. Join us for worship.'],
+    ['Українська православна церква в Регенсбурзі. Запрошуємо на богослужіння.', 'Ukrainisch-orthodoxe Kirche in Regensburg. Wir laden Sie zum Gottesdienst ein.', 'Ukrainian Orthodox Church in Regensburg. Join us for worship.'],
     ['Відвідати нас', 'Uns besuchen', 'Visit us'],
     ['Ікона Всіх Святих', 'Ikone Allerheiligen', 'Icon of All Saints'],
     ['Щонеділі о 09:00', 'Sonntags um 09:00 Uhr', 'Sundays at 9:00 a.m.'],
@@ -122,7 +123,7 @@ export function localLink(href, targetLanguage = language) {
 }
 
 for (const link of document.querySelectorAll('a[href]')) {
-    if (link.origin === current.origin && !link.getAttribute('href').startsWith('#')) {
+    if (link.origin === current.origin && link.hreflang !== 'ru' && !link.getAttribute('href').startsWith('#')) {
         link.href = localLink(link.href);
     }
 }
