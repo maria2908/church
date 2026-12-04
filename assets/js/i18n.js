@@ -123,7 +123,7 @@ export function localLink(href, targetLanguage = language) {
 }
 
 for (const link of document.querySelectorAll('a[href]')) {
-    if (link.origin === current.origin && link.hreflang !== 'ru' && !link.getAttribute('href').startsWith('#')) {
+    if (link.origin === current.origin && !link.hreflang && !link.getAttribute('href').startsWith('#')) {
         link.href = localLink(link.href);
     }
 }
