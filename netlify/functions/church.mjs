@@ -111,13 +111,21 @@ function login(db, body, client, token, now, production) {
     const configured = production && setupPassword?.length >= 12 && email === setupEmail;
     const setup = configured && !db.prepare('SELECT 1 FROM admins LIMIT 1').get();
     let recoveryAccount;
-    if (configured && resetId && resetId.length <= 128) {
+    let recoveryStatus = !production ? 'not-production'
+        : !setupEmail ? 'missing-admin-email'
+        : !setupPassword ? 'missing-admin-password'
+        : setupPassword.length < 12 ? 'password-too-short'
+        : email !== setupEmail ? 'submitted-email-differs-from-config'
+        : !resetId || resetId.length > 128 ? 'missing-or-invalid-reset-id'
+        : 'ready';
+    if (recoveryStatus === 'ready') {
         const accounts = db.prepare('SELECT email FROM admins LIMIT 2').all();
         const target = admin ?? (accounts.length === 1 ? accounts[0] : null);
         db.exec('CREATE TABLE IF NOT EXISTS admin_recoveries (id TEXT PRIMARY KEY)');
-        if (target && !db.prepare('SELECT 1 FROM admin_recoveries WHERE id = ?').get(resetId)) {
-            recoveryAccount = target.email;
-        }
+        if (!target) recoveryStatus = setup ? 'initial-setup' : 'no-unambiguous-admin-account';
+        else if (db.prepare('SELECT 1 FROM admin_recoveries WHERE id = ?').get(resetId)) {
+            recoveryStatus = 'reset-id-already-used';
+        } else recoveryAccount = target.email;
     }
     const salt = setup || recoveryAccount ? randomBytes(16).toString('hex') : undefined;
     const actual = passwordHash(body.password, salt ?? admin?.salt ?? '0'.repeat(32));
@@ -126,6 +134,8 @@ function login(db, body, client, token, now, production) {
         && timingSafeEqual(actual, Buffer.from(admin.password, 'hex')));
     db.prepare('DELETE FROM login_attempts WHERE expires <= ?').run(now);
     if (!valid) {
+        const reason = setup || recoveryStatus === 'ready' ? 'submitted-password-differs-from-config' : recoveryStatus;
+        console.info('Admin login rejected:', reason);
         db.prepare(`INSERT INTO login_attempts VALUES (?, 1, ?)
             ON CONFLICT(client) DO UPDATE SET count = count + 1`).run(client, now + 300);
         return { response: problem(401, 'Invalid email or password'), changed: true };
@@ -285,6 +295,7 @@ export async function handle(request, context, store, media) {
     if (path === '/api/login' && method === 'POST') {
         const body = await parseJson(request);
         const { response } = await useDatabase(store, db => login(db, body, hash(context.ip ?? 'unknown'), token, seconds, context.deploy?.context === 'production'));
+        response.headers.set('X-Church-Login-Version', 'recovery-diagnostics');
         return response;
     }
     if (method === 'GET' || (admin && resource === 'logout' && method === 'POST' && !id)) {
