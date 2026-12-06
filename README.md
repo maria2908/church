@@ -19,12 +19,6 @@ Wenn die UI Scopes anbietet, für beide **Functions** auswählen. Danach einen P
 
 Das Dashboard und die Admin-API setzen eine gültige Sitzung voraus. Der Admin kann deutsche und englische Fassungen eines Beitrags ergänzen. Fehlt eine Übersetzung, zeigt die Website den Originalbeitrag. Neue Bilder können bis zu 4 MB groß sein.
 
-## Bestehendes Admin-Passwort zurücksetzen
-
-In Netlify für **Production** die gewünschte Admin-E-Mail in `CHURCH_ADMIN_EMAIL` angeben und ein neues Passwort mit mindestens zwölf Zeichen in `CHURCH_ADMIN_PASSWORD` speichern. Zusätzlich `CHURCH_ADMIN_RESET_ID` auf eine neue Kennung setzen, zum Beispiel `reset-2026-12-06-1`. Bei einem späteren Reset eine andere Kennung verwenden.
-
-Einen neuen Produktionsdeploy starten und sich unter `/login.html` mit der dort hinterlegten E-Mail und dem neuen Passwort anmelden. Die erfolgreiche Anmeldung speichert den neuen Passwort-Hash und beendet alle alten Sitzungen. Wenn genau ein Admin existiert, kann derselbe Reset auch dessen E-Mail ersetzen. Die Kennung kann nur einmal verwendet werden. Danach Passwortvariable und Reset-Kennung in Netlify entfernen und neu deployen. Beiträge und Fotos bleiben erhalten.
-
 ## Build prüfen
 
 `npm ci` und `npm run build` prüfen den statischen Netlify-Build mit Node.js 24.

@@ -104,39 +104,24 @@ function login(db, body, client, token, now, production) {
     const email = body.email.trim().toLowerCase();
     const attempts = db.prepare('SELECT count FROM login_attempts WHERE client = ? AND expires > ?').get(client, now);
     if (attempts?.count >= 10) return { response: problem(429, 'Too many login attempts') };
-    const admin = db.prepare('SELECT * FROM admins WHERE email = ?').get(email);
+    let admin = db.prepare('SELECT * FROM admins WHERE email = ?').get(email);
     const setupPassword = process.env.CHURCH_ADMIN_PASSWORD;
     const setupEmail = process.env.CHURCH_ADMIN_EMAIL?.trim().toLowerCase();
-    const resetId = process.env.CHURCH_ADMIN_RESET_ID?.trim();
-    const configured = production && setupPassword?.length >= 12 && email === setupEmail;
-    const setup = configured && !db.prepare('SELECT 1 FROM admins LIMIT 1').get();
-    let recoveryAccount;
-    if (configured && resetId && resetId.length <= 128) {
-        const accounts = db.prepare('SELECT email FROM admins LIMIT 2').all();
-        const target = admin ?? (accounts.length === 1 ? accounts[0] : null);
-        db.exec('CREATE TABLE IF NOT EXISTS admin_recoveries (id TEXT PRIMARY KEY)');
-        if (target && !db.prepare('SELECT 1 FROM admin_recoveries WHERE id = ?').get(resetId)) {
-            recoveryAccount = target.email;
-        }
+    const setup = production && !db.prepare('SELECT 1 FROM admins LIMIT 1').get()
+        && setupPassword?.length >= 12 && email === setupEmail;
+    if (setup) {
+        const salt = randomBytes(16).toString('hex');
+        admin = { salt, password: passwordHash(setupPassword, salt).toString('hex') };
     }
-    const salt = setup || recoveryAccount ? randomBytes(16).toString('hex') : undefined;
-    const actual = passwordHash(body.password, salt ?? admin?.salt ?? '0'.repeat(32));
-    const useConfiguredPassword = salt && timingSafeEqual(actual, passwordHash(setupPassword, salt));
-    const valid = useConfiguredPassword || (admin && !recoveryAccount
-        && timingSafeEqual(actual, Buffer.from(admin.password, 'hex')));
+    const actual = passwordHash(body.password, admin?.salt ?? '0'.repeat(32));
+    const valid = admin && timingSafeEqual(actual, Buffer.from(admin.password, 'hex'));
     db.prepare('DELETE FROM login_attempts WHERE expires <= ?').run(now);
     if (!valid) {
         db.prepare(`INSERT INTO login_attempts VALUES (?, 1, ?)
             ON CONFLICT(client) DO UPDATE SET count = count + 1`).run(client, now + 300);
         return { response: problem(401, 'Invalid email or password'), changed: true };
     }
-    if (setup) db.prepare('INSERT INTO admins VALUES (?, ?, ?)').run(email, salt, actual.toString('hex'));
-    if (recoveryAccount) {
-        db.prepare('UPDATE admins SET email = ?, salt = ?, password = ? WHERE email = ?')
-            .run(email, salt, actual.toString('hex'), recoveryAccount);
-        db.prepare('INSERT INTO admin_recoveries VALUES (?)').run(resetId);
-        db.exec('DELETE FROM sessions');
-    }
+    if (setup) db.prepare('INSERT INTO admins VALUES (?, ?, ?)').run(email, admin.salt, admin.password);
     db.prepare('DELETE FROM login_attempts WHERE client = ?').run(client);
     db.prepare('DELETE FROM sessions WHERE expires <= ? OR token = ?').run(now, token);
     const next = randomBytes(32).toString('base64url');
