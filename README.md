@@ -21,9 +21,9 @@ Das Dashboard und die Admin-API setzen eine gültige Sitzung voraus. Der Admin k
 
 ## Bestehendes Admin-Passwort zurücksetzen
 
-In Netlify für **Production** die ursprüngliche Admin-E-Mail in `CHURCH_ADMIN_EMAIL` belassen und ein neues Passwort mit mindestens zwölf Zeichen in `CHURCH_ADMIN_PASSWORD` speichern. Zusätzlich `CHURCH_ADMIN_RESET_ID` auf eine neue Kennung setzen, zum Beispiel `reset-2026-12-06-1`. Bei einem späteren Reset eine andere Kennung verwenden.
+In Netlify für **Production** die gewünschte Admin-E-Mail in `CHURCH_ADMIN_EMAIL` angeben und ein neues Passwort mit mindestens zwölf Zeichen in `CHURCH_ADMIN_PASSWORD` speichern. Zusätzlich `CHURCH_ADMIN_RESET_ID` auf eine neue Kennung setzen, zum Beispiel `reset-2026-12-06-1`. Bei einem späteren Reset eine andere Kennung verwenden.
 
-Einen neuen Produktionsdeploy starten und sich unter `/login.html` mit der ursprünglichen E-Mail und dem neuen Passwort anmelden. Die erfolgreiche Anmeldung speichert den neuen Passwort-Hash und beendet alle alten Sitzungen. Die Kennung kann nur einmal verwendet werden. Danach Passwortvariable und Reset-Kennung in Netlify entfernen und neu deployen. Beiträge und Fotos bleiben erhalten.
+Einen neuen Produktionsdeploy starten und sich unter `/login.html` mit der dort hinterlegten E-Mail und dem neuen Passwort anmelden. Die erfolgreiche Anmeldung speichert den neuen Passwort-Hash und beendet alle alten Sitzungen. Wenn genau ein Admin existiert, kann derselbe Reset auch dessen E-Mail ersetzen. Die Kennung kann nur einmal verwendet werden. Danach Passwortvariable und Reset-Kennung in Netlify entfernen und neu deployen. Beiträge und Fotos bleiben erhalten.
 
 ## Build prüfen
 

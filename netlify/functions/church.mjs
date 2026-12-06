@@ -110,15 +110,19 @@ function login(db, body, client, token, now, production) {
     const resetId = process.env.CHURCH_ADMIN_RESET_ID?.trim();
     const configured = production && setupPassword?.length >= 12 && email === setupEmail;
     const setup = configured && !db.prepare('SELECT 1 FROM admins LIMIT 1').get();
-    let recoveryPending = false;
-    if (configured && admin && resetId && resetId.length <= 128) {
+    let recoveryAccount;
+    if (configured && resetId && resetId.length <= 128) {
+        const accounts = db.prepare('SELECT email FROM admins LIMIT 2').all();
+        const target = admin ?? (accounts.length === 1 ? accounts[0] : null);
         db.exec('CREATE TABLE IF NOT EXISTS admin_recoveries (id TEXT PRIMARY KEY)');
-        recoveryPending = !db.prepare('SELECT 1 FROM admin_recoveries WHERE id = ?').get(resetId);
+        if (target && !db.prepare('SELECT 1 FROM admin_recoveries WHERE id = ?').get(resetId)) {
+            recoveryAccount = target.email;
+        }
     }
-    const salt = setup || recoveryPending ? randomBytes(16).toString('hex') : undefined;
+    const salt = setup || recoveryAccount ? randomBytes(16).toString('hex') : undefined;
     const actual = passwordHash(body.password, salt ?? admin?.salt ?? '0'.repeat(32));
     const useConfiguredPassword = salt && timingSafeEqual(actual, passwordHash(setupPassword, salt));
-    const valid = useConfiguredPassword || (admin && !recoveryPending
+    const valid = useConfiguredPassword || (admin && !recoveryAccount
         && timingSafeEqual(actual, Buffer.from(admin.password, 'hex')));
     db.prepare('DELETE FROM login_attempts WHERE expires <= ?').run(now);
     if (!valid) {
@@ -127,8 +131,9 @@ function login(db, body, client, token, now, production) {
         return { response: problem(401, 'Invalid email or password'), changed: true };
     }
     if (setup) db.prepare('INSERT INTO admins VALUES (?, ?, ?)').run(email, salt, actual.toString('hex'));
-    if (recoveryPending) {
-        db.prepare('UPDATE admins SET salt = ?, password = ? WHERE email = ?').run(salt, actual.toString('hex'), email);
+    if (recoveryAccount) {
+        db.prepare('UPDATE admins SET email = ?, salt = ?, password = ? WHERE email = ?')
+            .run(email, salt, actual.toString('hex'), recoveryAccount);
         db.prepare('INSERT INTO admin_recoveries VALUES (?)').run(resetId);
         db.exec('DELETE FROM sessions');
     }
